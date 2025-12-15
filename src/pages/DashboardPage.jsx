@@ -5,7 +5,8 @@ import Container from '../components/Container';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import ProgressBar from '../components/ProgressBar';
-import { userProgress, dailySuggestions } from '../data/mockData';
+import { dailySuggestions } from '../data/mockData';
+import { useAuth } from '../contexts/AuthContext';
 
 const PageWrapper = styled.div`
   min-height: 100vh;
@@ -192,7 +193,32 @@ const StreakBadge = styled.div`
 
 const DashboardPage = () => {
   const navigate = useNavigate();
-  const { name, trailProgress, questionsAnswered, totalAccuracy, simulationsCompleted, studyHoursThisWeek, currentStreak } = userProgress;
+  const { profile, loading } = useAuth();
+
+  // Mostrar loading enquanto carrega os dados
+  if (loading || !profile) {
+    return (
+      <PageWrapper>
+        <Header variant="dashboard" />
+        <DashboardContent>
+          <Container>
+            <div style={{ textAlign: 'center', padding: '4rem 0' }}>
+              <h2>Carregando...</h2>
+            </div>
+          </Container>
+        </DashboardContent>
+      </PageWrapper>
+    );
+  }
+
+  // Dados padrão para novos usuários (serão substituídos por dados reais do banco futuramente)
+  const name = profile.name || 'Usuário';
+  const trailProgress = 0; // TODO: buscar do banco
+  const questionsAnswered = 0; // TODO: buscar do banco
+  const totalAccuracy = 0; // TODO: buscar do banco
+  const simulationsCompleted = 0; // TODO: buscar do banco
+  const studyHoursThisWeek = 0; // TODO: buscar do banco
+  const currentStreak = profile.current_streak || 0;
 
   const handleSuggestionClick = (suggestion) => {
     if (suggestion.type === 'video') {
@@ -237,8 +263,8 @@ const DashboardPage = () => {
           </ProgressSection>
 
           <Grid>
-            <StatsCard $gradient={[userProgress.theme?.colors?.darkBlue || '#1a3a5c', userProgress.theme?.colors?.mediumBlue || '#2c5f8d']}>
-              <StatValue $light>{ questionsAnswered}</StatValue>
+            <StatsCard $gradient={['#1a3a5c', '#2c5f8d']}>
+              <StatValue $light>{questionsAnswered}</StatValue>
               <StatLabel $light>Questões Respondidas</StatLabel>
             </StatsCard>
 

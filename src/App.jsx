@@ -2,6 +2,8 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from 'styled-components';
 import GlobalStyles from './styles/GlobalStyles';
 import theme from './styles/theme';
+import { AuthProvider } from './contexts/AuthContext';
+import PrivateRoute from './components/PrivateRoute';
 
 // Pages
 import LandingPage from './pages/LandingPage';
@@ -19,20 +21,78 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <GlobalStyles />
-      <Router>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/auth" element={<AuthPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/estudo" element={<StudyPage />} />
-          <Route path="/simulados" element={<SimulationsListPage />} />
-          <Route path="/simulados/:id" element={<SimulationPage />} />
-          <Route path="/relatorios" element={<ReportsPage />} />
-          <Route path="/videoaulas" element={<VideoLessonsPage />} />
-          <Route path="/videoaulas/:id" element={<VideoPlayerPage />} />
-          <Route path="/perfil" element={<ProfilePage />} />
-        </Routes>
-      </Router>
+      <AuthProvider>
+        <Router>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route
+              path="/dashboard"
+              element={
+                <PrivateRoute>
+                  <DashboardPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/estudo"
+              element={
+                <PrivateRoute>
+                  <StudyPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/simulados"
+              element={
+                <PrivateRoute>
+                  <SimulationsListPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/simulados/:id"
+              element={
+                <PrivateRoute>
+                  <SimulationPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/relatorios"
+              element={
+                <PrivateRoute>
+                  <ReportsPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/videoaulas"
+              element={
+                <PrivateRoute>
+                  <VideoLessonsPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/videoaulas/:id"
+              element={
+                <PrivateRoute>
+                  <VideoPlayerPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/perfil"
+              element={
+                <PrivateRoute>
+                  <ProfilePage />
+                </PrivateRoute>
+              }
+            />
+          </Routes>
+        </Router>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

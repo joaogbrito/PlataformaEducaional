@@ -238,15 +238,15 @@ const ProgressCheckbox = styled.div`
 
 const VideoPlayerPage = () => {
   const navigate = useNavigate();
+  const { id } = useParams();
   const [watched, setWatched] = useState(false);
 
-  // Simular que estamos vendo a primeira aula
-  const currentVideo = videoLessons[0];
+  // Buscar o vídeo baseado no ID da URL
+  const currentVideo = videoLessons.find(v => v.id === parseInt(id)) || videoLessons[0];
   const relatedVideos = videoLessons.filter(v => v.id !== currentVideo.id && v.disciplineId === currentVideo.disciplineId);
 
   const handleVideoSelect = (videoId) => {
-    // Simular mudança de vídeo
-    console.log('Changing to video:', videoId);
+    navigate(`/videoaulas/${videoId}`);
   };
 
   return (

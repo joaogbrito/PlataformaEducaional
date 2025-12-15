@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import Container from '../components/Container';
 import Button from '../components/Button';
 import Input from '../components/Input';
+import { useAuth } from '../contexts/AuthContext';
 
 const PageWrapper = styled.div`
   min-height: 100vh;
@@ -142,34 +143,6 @@ const ForgotPassword = styled.a`
   }
 `;
 
-const Divider = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin: 1.5rem 0;
-  color: ${props => props.theme.colors.gray};
-  font-size: ${props => props.theme.fontSizes.sm};
-
-  &::before,
-  &::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background-color: ${props => props.theme.colors.lightGray};
-  }
-`;
-
-const SocialButton = styled(Button)`
-  background-color: ${props => props.theme.colors.white};
-  color: ${props => props.theme.colors.darkBlue};
-  border: 2px solid ${props => props.theme.colors.lightGray};
-
-  &:hover {
-    background-color: ${props => props.theme.colors.offWhite};
-    transform: translateY(-2px);
-  }
-`;
-
 const LoginLink = styled.p`
   text-align: center;
   margin-top: 1.5rem;
@@ -197,7 +170,16 @@ const AuthPage = () => {
     confirmPassword: '',
   });
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { user, signIn, signUp } = useAuth();
+
+  // Redirecionar se já estiver autenticado
+  useEffect(() => {
+    if (user) {
+      navigate('/dashboard');
+    }
+  }, [user, navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -253,7 +235,7 @@ const AuthPage = () => {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const validationErrors = activeTab === 'login' ? validateLogin() : validateSignup();
@@ -263,14 +245,47 @@ const AuthPage = () => {
       return;
     }
 
-    // Simular autenticação bem-sucedida
-    navigate('/dashboard');
-  };
+    setLoading(true);
 
-  const handleSocialLogin = (provider) => {
-    // Simular login social
-    console.log(`Login with ${provider}`);
-    navigate('/dashboard');
+    try {
+      if (activeTab === 'login') {
+        // Login
+        const { data, error } = await signIn(formData.email, formData.password);
+
+        if (error) {
+          setErrors({
+            email: error.message === 'Invalid login credentials'
+              ? 'E-mail ou senha incorretos'
+              : 'Erro ao fazer login. Tente novamente.'
+          });
+          return;
+        }
+
+        // Navegação será feita automaticamente pelo useEffect
+      } else {
+        // Cadastro
+        const { data, error } = await signUp(formData.email, formData.password, formData.name);
+
+        if (error) {
+          if (error.message.includes('already registered')) {
+            setErrors({ email: 'Este e-mail já está cadastrado' });
+          } else {
+            setErrors({ email: 'Erro ao criar conta. Tente novamente.' });
+          }
+          return;
+        }
+
+        // Mostrar mensagem de confirmação de e-mail se necessário
+        if (data?.user && !data?.session) {
+          alert('Conta criada! Por favor, verifique seu e-mail para confirmar o cadastro.');
+        }
+      }
+    } catch (error) {
+      console.error('Erro:', error);
+      setErrors({ email: 'Erro inesperado. Tente novamente.' });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -330,19 +345,10 @@ const AuthPage = () => {
                   </ForgotPassword>
                 </div>
 
-                <Button type="submit" variant="primary" size="large" style={{ marginTop: '0.5rem' }}>
-                  Entrar
+                <Button type="submit" variant="primary" size="large" style={{ marginTop: '0.5rem' }} disabled={loading}>
+                  {loading ? 'Entrando...' : 'Entrar'}
                 </Button>
               </Form>
-
-              <Divider>ou</Divider>
-
-              <SocialButton
-                type="button"
-                onClick={() => handleSocialLogin('Google')}
-              >
-                🔍 Entrar com Google
-              </SocialButton>
             </>
           ) : (
             <>
@@ -391,19 +397,10 @@ const AuthPage = () => {
                   error={errors.confirmPassword}
                 />
 
-                <Button type="submit" variant="primary" size="large" style={{ marginTop: '0.5rem' }}>
-                  Criar conta
+                <Button type="submit" variant="primary" size="large" style={{ marginTop: '0.5rem' }} disabled={loading}>
+                  {loading ? 'Criando conta...' : 'Criar conta'}
                 </Button>
               </Form>
-
-              <Divider>ou</Divider>
-
-              <SocialButton
-                type="button"
-                onClick={() => handleSocialLogin('Google')}
-              >
-                🔍 Cadastrar com Google
-              </SocialButton>
             </>
           )}
 

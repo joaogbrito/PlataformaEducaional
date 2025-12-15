@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import Container from './Container';
 import Button from './Button';
+import { useAuth } from '../contexts/AuthContext';
 
 const HeaderWrapper = styled.header`
   background-color: ${props => props.$transparent ? 'transparent' : props.theme.colors.white};
@@ -153,9 +154,10 @@ const Header = ({ variant = 'landing', transparent = false, fixed = false }) => 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const { profile, signOut } = useAuth();
 
-  const handleLogout = () => {
-    // Simular logout
+  const handleLogout = async () => {
+    await signOut();
     navigate('/');
   };
 
@@ -211,7 +213,7 @@ const Header = ({ variant = 'landing', transparent = false, fixed = false }) => 
           <NavActions>
             <UserMenu>
               <UserButton onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}>
-                João Victor ▾
+                {profile?.name || 'Usuário'} ▾
               </UserButton>
               <UserDropdown $isOpen={isUserMenuOpen}>
                 <DropdownItem to="/perfil">Meu Perfil</DropdownItem>

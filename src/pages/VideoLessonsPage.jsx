@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import Header from '../components/Header';
 import Container from '../components/Container';
@@ -95,6 +96,7 @@ const VideoDescription = styled.p`
 `;
 
 const VideoLessonsPage = () => {
+  const navigate = useNavigate();
   const [selectedDiscipline, setSelectedDiscipline] = useState('all');
 
   const filteredLessons = selectedDiscipline === 'all'

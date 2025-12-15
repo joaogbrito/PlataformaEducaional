@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import Header from '../components/Header';
 import Container from '../components/Container';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import Input from '../components/Input';
-import { userProgress } from '../data/mockData';
+import { useAuth } from '../contexts/AuthContext';
 
 const PageWrapper = styled.div`
   min-height: 100vh;
@@ -101,22 +101,125 @@ const SectionTitle = styled.h3`
 `;
 
 const ProfilePage = () => {
+  const { profile, user, updateProfile, updatePassword, loading: authLoading } = useAuth();
   const [formData, setFormData] = useState({
-    name: userProgress.name,
-    email: userProgress.email,
-    hoursPerDay: userProgress.studyGoal.hoursPerDay,
-    daysPerWeek: userProgress.studyGoal.daysPerWeek,
+    name: '',
+    email: '',
+    hoursPerDay: 3,
+    daysPerWeek: 6,
   });
+  const [passwordData, setPasswordData] = useState({
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [loading, setLoading] = useState(false);
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const [passwordErrors, setPasswordErrors] = useState({});
+
+  // Atualizar formData quando profile carregar
+  useEffect(() => {
+    if (profile) {
+      setFormData({
+        name: profile.name || '',
+        email: profile.email || user?.email || '',
+        hoursPerDay: profile.study_hours_per_day || 3,
+        daysPerWeek: profile.study_days_per_week || 6,
+      });
+    }
+  }, [profile, user]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    alert('Perfil atualizado com sucesso!');
+  const handlePasswordChange = (e) => {
+    const { name, value } = e.target;
+    setPasswordData(prev => ({ ...prev, [name]: value }));
+    if (passwordErrors[name]) {
+      setPasswordErrors(prev => ({ ...prev, [name]: '' }));
+    }
   };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const { error } = await updateProfile({
+        name: formData.name,
+        study_hours_per_day: parseInt(formData.hoursPerDay),
+        study_days_per_week: parseInt(formData.daysPerWeek),
+      });
+
+      if (error) {
+        alert('Erro ao atualizar perfil: ' + error.message);
+      } else {
+        alert('Perfil atualizado com sucesso!');
+      }
+    } catch (error) {
+      alert('Erro ao atualizar perfil');
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+    const errors = {};
+
+    if (!passwordData.newPassword) {
+      errors.newPassword = 'Nova senha é obrigatória';
+    } else if (passwordData.newPassword.length < 6) {
+      errors.newPassword = 'A senha deve ter no mínimo 6 caracteres';
+    }
+
+    if (!passwordData.confirmPassword) {
+      errors.confirmPassword = 'Confirme a nova senha';
+    } else if (passwordData.newPassword !== passwordData.confirmPassword) {
+      errors.confirmPassword = 'As senhas não coincidem';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setPasswordErrors(errors);
+      return;
+    }
+
+    setPasswordLoading(true);
+
+    try {
+      const { error } = await updatePassword(passwordData.newPassword);
+
+      if (error) {
+        alert('Erro ao atualizar senha: ' + error.message);
+      } else {
+        alert('Senha atualizada com sucesso!');
+        setPasswordData({ newPassword: '', confirmPassword: '' });
+      }
+    } catch (error) {
+      alert('Erro ao atualizar senha');
+      console.error(error);
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
+
+  // Mostrar loading enquanto carrega os dados
+  if (authLoading || !profile) {
+    return (
+      <PageWrapper>
+        <Header variant="dashboard" />
+        <ProfileContent>
+          <Container>
+            <div style={{ textAlign: 'center', padding: '4rem 0' }}>
+              <h2>Carregando...</h2>
+            </div>
+          </Container>
+        </ProfileContent>
+      </PageWrapper>
+    );
+  }
 
   return (
     <PageWrapper>
@@ -129,22 +232,22 @@ const ProfilePage = () => {
             <div>
               <ProfileCard>
                 <Avatar>👤</Avatar>
-                <ProfileName>{userProgress.name}</ProfileName>
-                <ProfileEmail>{userProgress.email}</ProfileEmail>
+                <ProfileName>{profile.name || 'Usuário'}</ProfileName>
+                <ProfileEmail>{profile.email || user?.email}</ProfileEmail>
 
                 <StatItem>
                   <StatLabel>Sequência de Estudos</StatLabel>
-                  <StatValue>🔥 {userProgress.currentStreak} dias</StatValue>
+                  <StatValue>🔥 {profile.current_streak || 0} dias</StatValue>
                 </StatItem>
 
                 <StatItem>
                   <StatLabel>Taxa de Acerto</StatLabel>
-                  <StatValue>{userProgress.totalAccuracy}%</StatValue>
+                  <StatValue>0%</StatValue>
                 </StatItem>
 
                 <StatItem>
                   <StatLabel>Progresso na Trilha</StatLabel>
-                  <StatValue>{userProgress.trailProgress}%</StatValue>
+                  <StatValue>0%</StatValue>
                 </StatItem>
               </ProfileCard>
             </div>
@@ -167,10 +270,12 @@ const ProfilePage = () => {
                       type="email"
                       value={formData.email}
                       onChange={handleChange}
+                      disabled
+                      hint="O e-mail não pode ser alterado"
                     />
 
-                    <Button type="submit" variant="primary">
-                      Salvar Alterações
+                    <Button type="submit" variant="primary" disabled={loading}>
+                      {loading ? 'Salvando...' : 'Salvar Alterações'}
                     </Button>
                   </Form>
                 </Section>
@@ -202,8 +307,40 @@ const ProfilePage = () => {
                       hint="Quantos dias por semana você vai dedicar aos estudos?"
                     />
 
-                    <Button type="submit" variant="primary">
-                      Atualizar Metas
+                    <Button type="submit" variant="primary" disabled={loading}>
+                      {loading ? 'Atualizando...' : 'Atualizar Metas'}
+                    </Button>
+                  </Form>
+                </Section>
+              </Card>
+
+              <Card style={{ marginTop: '2rem' }}>
+                <Section>
+                  <SectionTitle>Alterar Senha</SectionTitle>
+                  <Form onSubmit={handlePasswordSubmit}>
+                    <Input
+                      label="Nova senha"
+                      name="newPassword"
+                      type="password"
+                      placeholder="••••••••"
+                      value={passwordData.newPassword}
+                      onChange={handlePasswordChange}
+                      error={passwordErrors.newPassword}
+                      hint="Mínimo de 6 caracteres"
+                    />
+
+                    <Input
+                      label="Confirmar nova senha"
+                      name="confirmPassword"
+                      type="password"
+                      placeholder="••••••••"
+                      value={passwordData.confirmPassword}
+                      onChange={handlePasswordChange}
+                      error={passwordErrors.confirmPassword}
+                    />
+
+                    <Button type="submit" variant="primary" disabled={passwordLoading}>
+                      {passwordLoading ? 'Alterando...' : 'Alterar Senha'}
                     </Button>
                   </Form>
                 </Section>
